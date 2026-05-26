@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel Bucket List</title>
+<script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6.3.7/dist/amazon-cognito-identity.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --sky: #0ea5e9; --sky-dark: #0369a1; --ocean: #0f172a;
+  --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+  --border: #e2e8f0; --text: #0f172a; --muted: #475569;
+}
+body { 
+  font-family: 'Inter', sans-serif; 
+  background: url('https://www.brimco.io/wp-content/uploads/2023/09/Understanding-the-Travel-and-Tourism-Sector.jpg') no-repeat center center fixed;
+  background-size: cover;
+  min-height: 100vh; 
+  color: var(--text); 
+}
+main, header, #public-banner, .auth-box, .modal, .card {
+  background-color: rgba(255,255,255,0.92);
+  backdrop-filter: blur(2px);
+}
+header { background: var(--ocean); color: white; padding: 1.2rem 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.logo { font-family: 'Playfair Display', serif; font-size: 1.9rem; font-weight: 700; }
+.logo span { color: var(--sky); }
+.stats { display: flex; gap: 2rem; }
+.stat strong { display: block; font-size: 1.8rem; font-weight: 700; color: white; }
+.stat { font-size: 0.85rem; font-weight: 500; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; }
+.btn-primary { width: 100%; padding: 0.9rem; background: var(--sky); color: white; border: none; border-radius: 14px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+.btn-primary:hover { background: var(--sky-dark); }
+.btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+.btn-signout, .btn-signin-top { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 0.5rem 1rem; border-radius: 40px; font-weight: 500; font-size: 0.85rem; cursor: pointer; transition: 0.2s; }
+.btn-signout:hover { border-color: var(--red); color: var(--red); }
+.btn-signin-top:hover { border-color: var(--sky); color: var(--sky); }
+.btn-signin-banner { background: white; color: var(--sky-dark); border: none; padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.add-btn { background: var(--sky); color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 40px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+.add-btn:hover { background: var(--sky-dark); }
+.tab-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+.tab-btn { padding: 0.5rem 1.2rem; background: transparent; border: none; font-weight: 600; font-size: 1rem; cursor: pointer; border-radius: 40px; transition: 0.2s; }
+.tab-btn.active { background: var(--sky); color: white; }
+.filter-btn { padding: 0.65rem 1.2rem; border: 1.5px solid var(--border); border-radius: 40px; background: white; font-weight: 500; font-size: 0.9rem; cursor: pointer; transition: 0.2s; color: var(--text); }
+.filter-btn:hover, .filter-btn.active { border-color: var(--sky); background: #eef2ff; color: var(--sky-dark); }
+.filter-btn.fav-active { border-color: var(--amber); background: #fffbeb; color: #b45309; }
+#auth-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+#auth-modal.open { display: flex; }
+.auth-box { background: white; border-radius: 32px; padding: 2rem; width: 100%; max-width: 440px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+.auth-logo { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; text-align: center; }
+.auth-tabs { display: flex; background: #f1f5f9; border-radius: 60px; padding: 4px; margin: 1.5rem 0; }
+.auth-tab { flex: 1; padding: 0.6rem; border: none; background: transparent; border-radius: 40px; font-weight: 600; cursor: pointer; }
+.auth-tab.active { background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.auth-error { background: #fee2e2; color: #b91c1c; padding: 0.75rem; border-radius: 12px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+.form-group { margin-bottom: 1.2rem; }
+.form-group label { display: block; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.4rem; color: var(--muted); }
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.8rem 1rem; border: 1.5px solid var(--border); border-radius: 16px; font-family: 'Inter', sans-serif; font-size: 0.95rem; background: white; }
+.photo-upload-area { border: 2px dashed var(--border); border-radius: 16px; padding: 1rem; text-align: center; cursor: pointer; transition: 0.2s; }
+.photo-upload-area:hover { border-color: var(--sky); }
+.photo-preview { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; margin-top: 0.5rem; display: none; }
+main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+.toolbar { display: flex; gap: 0.8rem; margin-bottom: 2rem; flex-wrap: wrap; align-items: center; }
+.search-wrap { position: relative; flex: 1; min-width: 220px; }
+.search-wrap input { width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem; border-radius: 60px; border: 1.5px solid var(--border); font-size: 0.95rem; }
+.search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.8rem; }
+.card { background: white; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.08); transition: transform 0.2s, box-shadow 0.2s; border: 1px solid rgba(0,0,0,0.05); }
+.card:hover { transform: translateY(-5px); box-shadow: 0 20px 30px -12px rgba(0,0,0,0.15); }
+.card-img { width: 100%; height: 190px; background: linear-gradient(145deg, #cbd5e1, #e2e8f0); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; font-size: 3rem; }
+.card-img img { width: 100%; height: 100%; object-fit: cover; }
+.fav-star { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; transition: 0.2s; }
+.fav-star.active { background: var(--amber); }
+.card-body { padding: 1.2rem; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+.card-title { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; }
+.badge { font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 40px; }
+.badge-visited { background: #d1fae5; color: #065f46; }
+.badge-not { background: #fef3c7; color: #92400e; }
+.card-country { font-size: 0.9rem; color: var(--muted); margin: 0.5rem 0; }
+.card-desc { font-size: 0.9rem; color: #334155; margin-bottom: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.posted-by { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.5rem; }
+.card-actions { display: flex; gap: 0.6rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.btn-sm { flex: 1; padding: 0.5rem; border-radius: 40px; border: 1px solid var(--border); background: white; font-weight: 500; font-size: 0.8rem; cursor: pointer; transition: 0.2s; }
+.btn-edit:hover { border-color: var(--sky); color: var(--sky-dark); }
+.btn-delete:hover { border-color: var(--red); color: var(--red); }
+.btn-copy { background: var(--sky); color: white; border: none; }
+.btn-copy:hover { background: var(--sky-dark); }
+.empty { grid-column: 1/-1; text-align: center; padding: 4rem; background: white; border-radius: 32px; }
+.toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--ocean); color: white; padding: 0.8rem 1.5rem; border-radius: 60px; font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 300; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✈ Travel <span>Bucket List</span></div>
+  <div class="stats">
+    <div class="stat"><strong id="total-count">0</strong>Places</div>
+    <div class="stat"><strong id="visited-count">0</strong>Visited</div>
+    <div class="stat"><strong id="fav-count">0</strong>Favourites</div>
+  </div>
+  <div class="header-right">
+    <div id="header-loggedout">
+      <button class="btn-signin-top" onclick="openAuthModal()">Sign In</button>
+    </div>
+    <div id="header-loggedin" style="display:none;align-items:center;gap:1rem">
+      <div style="color:#cbd5e1;font-size:0.85rem">Signed in as <strong id="user-email-display" style="color:white"></strong></div>
+      <button class="btn-signout" onclick="doSignOut()">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+<div id="public-banner" style="background:linear-gradient(90deg,#0369a1,#0ea5e9);color:white;padding:0.8rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+  <span>✈ Travel Bucket List — Sign in to add destinations or copy others' posts.</span>
+  <button class="btn-signin-banner" onclick="openAuthModal()">Sign In / Register →</button>
+</div>
+
+<main>
+  <div class="tab-bar" id="tab-bar" style="display:none">
+    <button class="tab-btn active" id="tab-mine" onclick="switchTabView('mine')">📘 My List</button>
+    <button class="tab-btn" id="tab-public" onclick="switchTabView('public')">🌍 Public Feed</button>
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Search by country or place...">
+    </div>
+    <button class="filter-btn active" id="filter-all" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" id="filter-visited" onclick="setFilter('visited')">Visited</button>
+    <button class="filter-btn" id="filter-not" onclick="setFilter('not')">Not Visited</button>
+    <button class="add-btn" id="add-btn" style="display:none" onclick="openModal()">+ Add Destination</button>
+  </div>
+  <div class="grid" id="grid">
+    <div class="loading">Loading destinations...</div>
+  </div>
+</main>
+
+<!-- AUTH MODAL -->
+<div id="auth-modal">
+  <div class="auth-box">
+    <button style="float:right;background:none;border:none;font-size:1.4rem;cursor:pointer" onclick="closeAuthModal()">✕</button>
+    <div class="auth-logo">✈ Travel <span style="color:var(--sky)">Bucket List</span></div>
+    <p style="text-align:center;color:var(--muted);margin-bottom:1rem">Sign in to manage your destinations</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="login-form">
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-pass" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password (min 8 chars)</label><input type="password" id="reg-pass"></div>
+      <button class="btn-primary" id="reg-btn" onclick="doRegister()">Create Account</button>
+    </div>
+    <div id="verify-form" style="display:none">
+      <p style="margin-bottom:0.8rem">Check your email for verification code:</p>
+      <div class="form-group"><label>Verification Code</label><input type="text" id="verify-code" onkeydown="if(event.key==='Enter')doVerify()"></div>
+      <button class="btn-primary" onclick="doVerify()">Verify Email</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div id="dest-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:1rem">
+  <div style="background:white;border-radius:32px;padding:1.8rem;max-width:500px;width:100%;max-height:90vh;overflow-y:auto">
+    <h2 id="modal-title" style="font-family:'Playfair Display',serif;font-size:1.6rem;margin-bottom:1rem">Add Destination</h2>
+    <input type="hidden" id="edit-id">
+    <div class="form-group"><label>Place Name *</label><input type="text" id="f-name" placeholder="e.g. Santorini"></div>
+    <div class="form-group"><label>Country *</label><input type="text" id="f-country" placeholder="e.g. Greece"></div>
+    <div class="form-group"><label>Description</label><textarea id="f-desc" rows="2" placeholder="Why do you want to visit?" style="resize:vertical"></textarea></div>
+    <div class="form-group">
+      <label>Upload Photo</label>
+      <div class="photo-upload-area" onclick="document.getElementById('f-file').click()">
+        📷 Click to upload a photo
+        <input type="file" id="f-file" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+      </div>
+      <img id="photo-preview" class="photo-preview">
+      <div id="upload-progress" style="font-size:0.8rem;color:var(--sky);margin-top:0.3rem;display:none"></div>
+      <input type="hidden" id="f-photo">
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="f-status">
+        <option value="Not Visited">Not Visited</option>
+        <option value="Visited">Visited ✅</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:1rem">
+      <input type="checkbox" id="f-fav" style="width:18px;height:18px">
+      <label for="f-fav" style="cursor:pointer">⭐ Add to Favourites</label>
+    </div>
+    <div style="display:flex;gap:0.8rem;margin-top:1rem">
+      <button onclick="closeModal()" style="flex:1;padding:0.7rem;border:1px solid var(--border);border-radius:40px;background:white;cursor:pointer">Cancel</button>
+      <button class="btn-primary" style="flex:1;margin-top:0" onclick="saveDestination()">Save Destination</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  API_URL: 'https://y5i2g68iz3.execute-api.ap-southeast-1.amazonaws.com/prod',
+  USER_POOL_ID: 'ap-southeast-1_kb99WWpqw',
+  CLIENT_ID: 'oc9vgagiqajodtdiuqemn8jv6',
+};
+
+let cognitoUser = null, userPool = null, isLoggedIn = false, pendingEmail = '';
+let currentUserEmail = '';
+let currentView = 'mine'; // 'mine' or 'public'
+let destinations = [];
+let myFavourites = new Set();
+let activeFilter = 'all';
+let searchQuery = '';
+
+// Helper: mask email
+function maskEmail(email) {
+  if (!email) return 'unknown';
+  const [local, domain] = email.split('@');
+  if (local.length <= 4) return local + '***@' + domain;
+  return local.substring(0,4) + '****@' + domain;
+}
+
+// Helper: get JWT token
+function getAuthHeaders() {
+  return new Promise((resolve, reject) => {
+    if (!cognitoUser) { resolve({}); return; }
+    cognitoUser.getSession((err, session) => {
+      if (err) { reject(err); return; }
+      resolve({ 'Authorization': session.getIdToken().getJwtToken() });
+    });
+  });
+}
+
+async function authFetch(url, options = {}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...headers, ...options.headers }
+  });
+  return res;
+}
+
+// Load destinations based on current view
+async function loadDestinations() {
+  if (!isLoggedIn) {
+    // Not logged in: show public feed only
+    document.getElementById('tab-bar').style.display = 'none';
+    document.getElementById('add-btn').style.display = 'none';
+    try {
+      const r = await fetch(`${CONFIG.API_URL}/destinations?type=public`);
+      destinations = await r.json();
+      renderGrid();
+    } catch(e) { showToast('Failed to load'); }
+    return;
+  }
+  // Logged in: show tabs and add button
+  document.getElementById('tab-bar').style.display = 'flex';
+  document.getElementById('add-btn').style.display = 'flex';
+  try {
+    let items;
+    if (currentView === 'mine') {
+      const r = await authFetch(`${CONFIG.API_URL}/mylist`);
+      items = await r.json();
+    } else {
+      const r = await fetch(`${CONFIG.API_URL}/destinations?type=public`);
+      items = await r.json();
+    }
+    destinations = items;
+    // Load user's favourites
+    const favRes = await authFetch(`${CONFIG.API_URL}/favourites`);
+    if (favRes.ok) {
+      const favIds = await favRes.json();
+      myFavourites = new Set(favIds);
+    }
+    renderGrid();
+  } catch(e) { 
+    console.error(e);
+    showToast('Error loading destinations'); 
+  }
+}
+
+function renderGrid() {
+  let items = [...destinations];
+  if (searchQuery) {
+    items = items.filter(d => d.name?.toLowerCase().includes(searchQuery) || d.country?.toLowerCase().includes(searchQuery));
+  }
+  if (activeFilter === 'visited') items = items.filter(d => d.status === 'Visited');
+  if (activeFilter === 'not') items = items.filter(d => d.status === 'Not Visited');
+  
+  document.getElementById('total-count').textContent = items.length;
+  document.getElementById('visited-count').textContent = items.filter(d => d.status === 'Visited').length;
+  let favCount = 0;
+  if (isLoggedIn) {
+    favCount = items.filter(d => myFavourites.has(d.destinationId)).length;
+  }
+  document.getElementById('fav-count').textContent = favCount;
+  
+  const grid = document.getElementById('grid');
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🗺️</div><h3>No destinations</h3><p>${currentView === 'mine' ? 'Add your first destination or copy from public feed.' : 'Be the first to add a destination!'}</p></div>`;
+    return;
+  }
+  
+  grid.innerHTML = items.map(d => {
+    const isOwner = isLoggedIn && d.userId === currentUserEmail;
+    const isFav = isLoggedIn && myFavourites.has(d.destinationId);
+    const creatorMasked = maskEmail(d.userId || 'unknown');
+    return `
+      <div class="card">
+        <div class="card-img">
+          ${d.photoUrl ? `<img src="${d.photoUrl}" alt="${escapeHtml(d.name)}" onerror="this.parentNode.innerHTML='🏔️'">` : '🏔️'}
+          ${isLoggedIn ? `<button class="fav-star ${isFav ? 'active' : ''}" onclick="toggleFav('${d.destinationId}')">${isFav ? '⭐' : '☆'}</button>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">${escapeHtml(d.name)}</div>
+            <span class="badge ${d.status === 'Visited' ? 'badge-visited' : 'badge-not'}">${d.status === 'Visited' ? 'Visited' : 'Not Visited'}</span>
+          </div>
+          <div class="card-country">${escapeHtml(d.country)}</div>
+          <div class="card-desc">${escapeHtml(d.description || 'No description added.')}</div>
+          <div class="posted-by">📌 Posted by: ${creatorMasked}</div>
+          ${isLoggedIn ? `
+            <div class="card-actions">
+              ${isOwner ? 
+                `<button class="btn-sm btn-edit" onclick="editDestination('${d.destinationId}')">✏️ Edit</button>
+                 <button class="btn-sm btn-delete" onclick="deleteDestination('${d.destinationId}')">🗑️ Delete</button>`
+                : (currentView === 'public' ? `<button class="btn-sm btn-copy" onclick="copyToMyList('${d.destinationId}')">➕ Add to my list</button>` : '')
+              }
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+async function toggleFav(destId) {
+  if (!isLoggedIn) { openAuthModal(); return; }
+  const isFav = myFavourites.has(destId);
+  try {
+    if (isFav) {
+      await authFetch(`${CONFIG.API_URL}/favourites/${destId}`, { method: 'DELETE' });
+      myFavourites.delete(destId);
+    } else {
+      await authFetch(`${CONFIG.API_URL}/favourites/${destId}`, { method: 'PUT' });
+      myFavourites.add(destId);
+    }
+    renderGrid();
+  } catch(e) { showToast('Failed to update favourite'); }
+}
+
+async function copyToMyList(originalId) {
+  if (!isLoggedIn) { openAuthModal(); return; }
+  try {
+    const res = await authFetch(`${CONFIG.API_URL}/destinations/copy/${originalId}`, { method: 'POST' });
+    if (res.ok) {
+      showToast('✅ Added to your list!');
+      loadDestinations();
+    } else {
+      const err = await res.json();
+      showToast('❌ ' + (err.message || 'Copy failed'));
+    }
+  } catch(e) { showToast('Error copying'); }
+}
+
+function switchTabView(view) {
+  currentView = view;
+  document.getElementById('tab-mine').classList.toggle('active', view === 'mine');
+  document.getElementById('tab-public').classList.toggle('active', view === 'public');
+  loadDestinations();
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  renderGrid();
+}
+
+function handleSearch(val) {
+  searchQuery = val.toLowerCase();
+  renderGrid();
+}
+
+// Authentication
+window.onload = () => {
+  userPool = new AmazonCognitoIdentity.CognitoUserPool({ UserPoolId: CONFIG.USER_POOL_ID, ClientId: CONFIG.CLIENT_ID });
+  const existing = userPool.getCurrentUser();
+  if (existing) {
+    existing.getSession((err, session) => {
+      if (!err && session.isValid()) {
+        cognitoUser = existing;
+        isLoggedIn = true;
+        currentUserEmail = existing.getUsername();
+        showLoggedInUI(currentUserEmail);
+      } else {
+        showLoggedOutUI();
+      }
+    });
+  } else {
+    showLoggedOutUI();
+  }
+  loadDestinations();
+  document.getElementById('search-input').addEventListener('input', (e) => handleSearch(e.target.value));
+};
+
+function showLoggedInUI(email) {
+  document.getElementById('public-banner').style.display = 'none';
+  document.getElementById('header-loggedout').style.display = 'none';
+  document.getElementById('header-loggedin').style.display = 'flex';
+  document.getElementById('user-email-display').textContent = email;
+  loadDestinations();
+}
+function showLoggedOutUI() {
+  document.getElementById('public-banner').style.display = 'flex';
+  document.getElementById('header-loggedout').style.display = 'block';
+  document.getElementById('header-loggedin').style.display = 'none';
+  loadDestinations();
+}
+
+function openAuthModal() { document.getElementById('auth-modal').classList.add('open'); }
+function closeAuthModal() { document.getElementById('auth-modal').classList.remove('open'); clearAuthError(); }
+function clearAuthError() { document.getElementById('auth-error').style.display = 'none'; }
+function showAuthError(msg) { const el = document.getElementById('auth-error'); el.textContent = msg; el.style.display = 'block'; }
+
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1)));
+  document.getElementById('login-form').style.display = tab==='login' ? '' : 'none';
+  document.getElementById('register-form').style.display = tab==='register' ? '' : 'none';
+  document.getElementById('verify-form').style.display = 'none';
+  clearAuthError();
+}
+
+function doRegister() {
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if (!email || !pass) return showAuthError('Fill all fields');
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true; btn.textContent = 'Creating...';
+  clearAuthError();
+  const attrs = [new AmazonCognitoIdentity.CognitoUserAttribute({Name:'email',Value:email})];
+  userPool.signUp(email, pass, attrs, null, (err) => {
+    btn.disabled = false; btn.textContent = 'Create Account';
+    if (err) return showAuthError(err.message);
+    pendingEmail = email;
+    document.getElementById('register-form').style.display = 'none';
+    document.getElementById('verify-form').style.display = '';
+  });
+}
+
+function doVerify() {
+  const code = document.getElementById('verify-code').value.trim();
+  if (!code) return showAuthError('Enter code');
+  const user = new AmazonCognitoIdentity.CognitoUser({Username:pendingEmail, Pool:userPool});
+  user.confirmRegistration(code, true, (err) => {
+    if (err) return showAuthError(err.message);
+    switchTab('login');
+    document.getElementById('login-email').value = pendingEmail;
+    showToast('✅ Verified! Please sign in.');
+  });
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) return showAuthError('Fill all fields');
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  clearAuthError();
+  const authDetails = new AmazonCognitoIdentity.AuthenticationDetails({Username:email, Password:pass});
+  cognitoUser = new AmazonCognitoIdentity.CognitoUser({Username:email, Pool:userPool});
+  cognitoUser.authenticateUser(authDetails, {
+    onSuccess: () => {
+      btn.disabled = false;
+      isLoggedIn = true;
+      currentUserEmail = email;
+      closeAuthModal();
+      showLoggedInUI(email);
+      showToast('👋 Welcome back!');
+    },
+    onFailure: (err) => {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+      showAuthError(err.message);
+    }
+  });
+}
+
+function doSignOut() {
+  if (cognitoUser) cognitoUser.signOut();
+  cognitoUser = null;
+  isLoggedIn = false;
+  currentUserEmail = '';
+  showLoggedOutUI();
+  showToast('Signed out.');
+}
+
+// Modal and CRUD
+function openModal() {
+  if (!isLoggedIn) return openAuthModal();
+  document.getElementById('modal-title').innerText = 'Add Destination';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-country').value = '';
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-photo').value = '';
+  document.getElementById('f-status').value = 'Not Visited';
+  document.getElementById('f-fav').checked = false;
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('upload-progress').style.display = 'none';
+  document.getElementById('f-file').value = '';
+  document.getElementById('dest-modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('dest-modal').style.display = 'none'; }
+
+function previewPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const p = document.getElementById('photo-preview');
+    p.src = e.target.result;
+    p.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadPhoto() {
+  const file = document.getElementById('f-file').files[0];
+  if (!file) return document.getElementById('f-photo').value;
+  const prog = document.getElementById('upload-progress');
+  prog.style.display = 'block';
+  prog.textContent = 'Uploading...';
+  try {
+    const r = await authFetch(`${CONFIG.API_URL}/upload`, {
+      method: 'POST',
+      body: JSON.stringify({ fileType: file.type })
+    });
+    if (!r.ok) throw new Error('Failed to get upload URL');
+    const { uploadUrl, photoUrl } = await r.json();
+    const uploadRes = await fetch(uploadUrl, { method: 'PUT', body: file });
+    if (!uploadRes.ok) throw new Error('S3 upload failed');
+    prog.textContent = '✅ Uploaded!';
+    return photoUrl;
+  } catch(e) {
+    prog.textContent = '❌ Upload failed';
+    return '';
+  }
+}
+
+async function saveDestination() {
+  if (!isLoggedIn) return openAuthModal();
+  const name = document.getElementById('f-name').value.trim();
+  const country = document.getElementById('f-country').value.trim();
+  if (!name || !country) return showToast('Name and Country required');
+  const btn = document.querySelector('#dest-modal .btn-primary');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  const photoUrl = await uploadPhoto() || document.getElementById('f-photo').value;
+  const body = {
+    name, country,
+    description: document.getElementById('f-desc').value.trim(),
+    photoUrl,
+    status: document.getElementById('f-status').value,
+  };
+  try {
+    const id = document.getElementById('edit-id').value;
+    await authFetch(`${CONFIG.API_URL}/destinations${id ? '/'+id : ''}`, {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(body)
+    });
+    showToast(id ? '✅ Updated!' : '✅ Destination added!');
+    closeModal();
+    loadDestinations();
+  } catch(e) {
+    showToast('❌ Something went wrong');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Destination';
+  }
+}
+
+function editDestination(id) {
+  if (!isLoggedIn) return openAuthModal();
+  const d = destinations.find(x => x.destinationId === id);
+  if (!d) return;
+  document.getElementById('modal-title').innerText = 'Edit Destination';
+  document.getElementById('edit-id').value = id;
+  document.getElementById('f-name').value = d.name;
+  document.getElementById('f-country').value = d.country;
+  document.getElementById('f-desc').value = d.description || '';
+  document.getElementById('f-photo').value = d.photoUrl || '';
+  document.getElementById('f-status').value = d.status;
+  if (d.photoUrl) {
+    const p = document.getElementById('photo-preview');
+    p.src = d.photoUrl;
+    p.style.display = 'block';
+  } else {
+    document.getElementById('photo-preview').style.display = 'none';
+  }
+  document.getElementById('dest-modal').style.display = 'flex';
+}
+
+async function deleteDestination(id) {
+  if (!isLoggedIn) return openAuthModal();
+  if (!confirm('Delete this destination?')) return;
+  try {
+    await authFetch(`${CONFIG.API_URL}/destinations/${id}`, { method: 'DELETE' });
+    destinations = destinations.filter(d => d.destinationId !== id);
+    renderGrid();
+    showToast('🗑️ Deleted!');
+  } catch(e) {
+    showToast('Delete failed');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
